@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions";
-import { AddItemForm } from "@/components/add-item-form";
+import { AddItemFab } from "@/components/add-item-fab";
 import { AdminItemList } from "@/components/admin-item-list";
 import { ProfileForm } from "@/components/profile-form";
 import { requireAdmin } from "@/lib/auth";
@@ -71,8 +71,8 @@ export default async function AdminPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-12">
-      <header className="mb-8 flex items-center justify-between gap-4">
+    <main className="mx-auto w-full max-w-2xl px-4 pt-8 pb-28 sm:pt-12">
+      <header className="mb-6 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900">Admin Biolink</h1>
           <p className="text-sm text-slate-500">
@@ -98,23 +98,23 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      <div className="space-y-8">
-        <ProfileForm settings={settings} />
-
-        <AddItemForm />
-
+      <div className="space-y-6">
         <section>
-          <div className="mb-3 flex items-baseline justify-between">
+          <div className="mb-2 flex items-baseline justify-between">
             <h2 className="text-base font-semibold text-slate-900">
               Urutan konten
             </h2>
             <span className="text-xs text-slate-400">
-              {items.length} item · gunakan ↑↓ untuk mengubah urutan
+              {items.length} item · geser untuk mengubah urutan
             </span>
           </div>
           <AdminItemList items={items} />
         </section>
+
+        <ProfileForm settings={settings} />
       </div>
+
+      <AddItemFab />
     </main>
   );
 }

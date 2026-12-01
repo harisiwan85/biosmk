@@ -5,6 +5,7 @@ import { getSupabasePublic } from "./supabase";
 import { explainSupabaseError } from "./supabase-errors";
 import {
   DEFAULT_SETTINGS,
+  ITEM_SELECT,
   type LinkItem,
   type SiteSettings,
 } from "./types";
@@ -14,7 +15,23 @@ import {
 export const getLinkItems = cache(async (): Promise<LinkItem[]> => {
   const { data, error } = await getSupabasePublic()
     .from("link_items")
-    .select("id, text, url, image_url, position, created_at")
+    .select(ITEM_SELECT)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    throw explainSupabaseError("Gagal memuat item", error);
+  }
+
+  return (data ?? []) as LinkItem[];
+});
+
+/** Hanya item yang tidak disembunyikan, untuk halaman publik. */
+export const getVisibleLinkItems = cache(async (): Promise<LinkItem[]> => {
+  const { data, error } = await getSupabasePublic()
+    .from("link_items")
+    .select(ITEM_SELECT)
+    .eq("is_hidden", false)
     .order("position", { ascending: true })
     .order("created_at", { ascending: true });
 

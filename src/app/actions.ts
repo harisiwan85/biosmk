@@ -216,14 +216,14 @@ export async function deleteItemAction(formData: FormData): Promise<void> {
   revalidateAll();
 }
 
-export async function moveItemAction(formData: FormData): Promise<void> {
+export async function reorderItemsAction(orderedIds: string[]): Promise<void> {
   await assertAdminAction();
 
-  const id = formData.get("id");
-  const direction = formData.get("direction");
-
-  if (typeof id !== "string" || !id) return;
-  if (direction !== "up" && direction !== "down") return;
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) return;
+  if (orderedIds.some((id) => typeof id !== "string" || !id)) return;
+  if (new Set(orderedIds).size !== orderedIds.length) {
+    throw new Error("Daftar urutan berisi id ganda.");
+  }
 
   const supabase = getSupabaseAdmin();
   const { data: items, error } = await supabase
@@ -233,33 +233,61 @@ export async function moveItemAction(formData: FormData): Promise<void> {
     .order("created_at", { ascending: true });
 
   if (error || !items) {
-    throw new Error(`Gagal memuat urutan: ${error?.message ?? "kosong"}`);
+    throw explainSupabaseError("Gagal memuat urutan", error);
   }
 
-  const index = items.findIndex((item) => item.id === id);
-  if (index === -1) return;
+  // Hanya terima susunan yang memuat tepat semua item yang ada, supaya data
+  // tidak rusak kalau ada perubahan bersamaan.
+  const existingIds = items.map((item) => item.id);
+  if (existingIds.length !== orderedIds.length) {
+    throw new Error("Daftar item berubah. Muat ulang halaman lalu coba lagi.");
+  }
+  if (orderedIds.some((id) => !existingIds.includes(id))) {
+    throw new Error("Daftar item berubah. Muat ulang halaman lalu coba lagi.");
+  }
 
-  const swapWith = direction === "up" ? index - 1 : index + 1;
-  if (swapWith < 0 || swapWith >= items.length) return;
-
-  // Susun ulang array lalu tulis posisi 1..n. Pendekatan ini juga
-  // menormalkan data lama yang posisinya duplikat atau berlubang.
-  const reordered = [...items];
-  reordered.splice(swapWith, 1);
-  reordered.splice(index, 0, items[swapWith]);
-
-  for (let i = 0; i < reordered.length; i += 1) {
+  for (let i = 0; i < orderedIds.length; i += 1) {
     const desiredPosition = i + 1;
-    if (reordered[i].position === desiredPosition) continue;
-
     const { error: updateError } = await supabase
       .from("link_items")
       .update({ position: desiredPosition })
-      .eq("id", reordered[i].id);
+      .eq("id", orderedIds[i]);
 
     if (updateError) {
       throw explainSupabaseError("Gagal mengubah urutan", updateError);
     }
+  }
+
+  revalidateAll();
+}
+
+export async function toggleItemVisibilityAction(
+  formData: FormData,
+): Promise<void> {
+  await assertAdminAction();
+
+  const id = formData.get("id");
+  if (typeof id !== "string" || !id) return;
+
+  const supabase = getSupabaseAdmin();
+  const { data: current, error: fetchError } = await supabase
+    .from("link_items")
+    .select("id, is_hidden")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (fetchError) {
+    throw explainSupabaseError("Gagal memuat item", fetchError);
+  }
+  if (!current) return;
+
+  const { error } = await supabase
+    .from("link_items")
+    .update({ is_hidden: !current.is_hidden })
+    .eq("id", id);
+
+  if (error) {
+    throw explainSupabaseError("Gagal mengubah visibilitas", error);
   }
 
   revalidateAll();

@@ -6,6 +6,10 @@
 --
 -- Script ini aman dijalankan berulang kali.
 
+-- 0) Pastikan kolom is_hidden tersedia (untuk database versi lama).
+alter table public.link_items
+  add column if not exists is_hidden boolean not null default false;
+
 -- 1) Akses ke schema public.
 grant usage on schema public to anon, authenticated, service_role;
 

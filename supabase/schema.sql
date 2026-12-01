@@ -17,8 +17,13 @@ create table if not exists public.link_items (
   url text,
   image_url text,
   position integer not null default 1,
+  is_hidden boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+-- Untuk database yang dibuat sebelum kolom is_hidden ada.
+alter table public.link_items
+  add column if not exists is_hidden boolean not null default false;
 
 create index if not exists link_items_position_idx
   on public.link_items (position, created_at);

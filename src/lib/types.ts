@@ -4,6 +4,7 @@ export type LinkItem = {
   url: string | null;
   image_url: string | null;
   position: number;
+  is_hidden: boolean;
   created_at: string;
 };
 
@@ -25,3 +26,6 @@ export type FormState =
   | { status: "success"; message: string };
 
 export const initialFormState: FormState = { status: "idle" };
+
+export const ITEM_SELECT =
+  "id, text, url, image_url, position, is_hidden, created_at";

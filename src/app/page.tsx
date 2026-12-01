@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
-import { getLinkItems, getSiteSettings } from "@/lib/data";
+import { getSiteSettings, getVisibleLinkItems } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { LinkItem } from "@/lib/types";
 
@@ -87,7 +86,10 @@ export default async function HomePage() {
   let settings;
   let items;
   try {
-    [settings, items] = await Promise.all([getSiteSettings(), getLinkItems()]);
+    [settings, items] = await Promise.all([
+      getSiteSettings(),
+      getVisibleLinkItems(),
+    ]);
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Kesalahan tak dikenal.";
@@ -123,46 +125,43 @@ export default async function HomePage() {
     );
   }
 
+  // Latar abu-abu berasal dari body global; kartu utama biolink diberi
+  // latar putih sendiri agar terlihat terpisah.
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-12 sm:py-16">
-      <header className="mb-8 flex flex-col items-center text-center">
-        {settings.avatar_url ? (
-          <img
-            src={settings.avatar_url}
-            alt={settings.name}
-            className="mb-4 size-24 rounded-full bg-slate-100 object-cover shadow ring-4 ring-white"
-          />
+    <main className="flex min-h-screen justify-center px-3 py-6 sm:px-4 sm:py-10">
+      <div className="h-fit w-full max-w-lg rounded-3xl bg-white px-4 py-10 shadow-sm ring-1 ring-slate-200/70 sm:px-8">
+        <header className="mb-8 flex flex-col items-center text-center">
+          {settings.avatar_url ? (
+            <img
+              src={settings.avatar_url}
+              alt={settings.name}
+              className="mb-4 size-24 rounded-full bg-slate-100 object-cover shadow ring-4 ring-white"
+            />
+          ) : (
+            <div className="mb-4 flex size-24 items-center justify-center rounded-full bg-blue-600 text-3xl font-bold text-white shadow ring-4 ring-white">
+              {settings.name.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <h1 className="text-xl font-bold text-slate-900">{settings.name}</h1>
+          {settings.bio ? (
+            <p className="mt-2 max-w-sm whitespace-pre-line text-sm text-slate-600">
+              {settings.bio}
+            </p>
+          ) : null}
+        </header>
+
+        {items.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500">
+            Belum ada konten.
+          </p>
         ) : (
-          <div className="mb-4 flex size-24 items-center justify-center rounded-full bg-blue-600 text-3xl font-bold text-white shadow ring-4 ring-white">
-            {settings.name.charAt(0).toUpperCase()}
+          <div className="flex w-full flex-col gap-3">
+            {items.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
           </div>
         )}
-        <h1 className="text-xl font-bold text-slate-900">{settings.name}</h1>
-        {settings.bio ? (
-          <p className="mt-2 max-w-sm whitespace-pre-line text-sm text-slate-600">
-            {settings.bio}
-          </p>
-        ) : null}
-      </header>
-
-      {items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-10 text-center text-sm text-slate-500">
-          Belum ada konten. Tambahkan dari halaman admin.
-        </p>
-      ) : (
-        <div className="flex w-full flex-col gap-3">
-          {items.map((item) => (
-            <ItemCard key={item.id} item={item} />
-          ))}
-        </div>
-      )}
-
-      <Link
-        href="/admin"
-        className="mt-10 text-xs font-medium text-slate-400 underline-offset-4 transition hover:text-slate-600 hover:underline"
-      >
-        Admin
-      </Link>
+      </div>
     </main>
   );
 }
