@@ -21,6 +21,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useState, useTransition } from "react";
 import {
   deleteItemAction,
+  duplicateItemAction,
   reorderItemsAction,
   toggleItemVisibilityAction,
 } from "@/app/actions";
@@ -93,6 +94,23 @@ function IconPencil() {
   );
 }
 
+function IconCopy() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-4"
+    >
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+    </svg>
+  );
+}
+
 function IconTrash() {
   return (
     <svg
@@ -127,6 +145,13 @@ function SortableItem({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id });
 
+  // @dnd-kit menghasilkan aria-describedby dari counter modul yang berbeda
+  // antara server dan client, sehingga memicu hydration mismatch. Nilai itu
+  // dibuang; sisanya tetap dipakai agar keyboard sorting berfungsi.
+  const { "aria-describedby": _unstableDescribedBy, ...stableAttributes } =
+    attributes;
+  void _unstableDescribedBy;
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -145,7 +170,7 @@ function SortableItem({
       <div className="flex items-center gap-1.5 px-1.5 py-1.5">
         <button
           type="button"
-          {...attributes}
+          {...stableAttributes}
           {...listeners}
           aria-label="Geser untuk mengubah urutan"
           title="Geser untuk mengubah urutan"
@@ -205,6 +230,18 @@ function SortableItem({
           >
             <IconPencil />
           </button>
+
+          <form action={duplicateItemAction}>
+            <input type="hidden" name="id" value={item.id} />
+            <button
+              type="submit"
+              aria-label="Duplikat item"
+              title="Duplikat item"
+              className={`${iconButton} border-slate-200 bg-white text-slate-500 hover:bg-slate-50`}
+            >
+              <IconCopy />
+            </button>
+          </form>
 
           <form
             action={deleteItemAction}

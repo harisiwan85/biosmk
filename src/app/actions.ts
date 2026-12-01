@@ -10,7 +10,11 @@ import {
 } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { explainSupabaseError } from "@/lib/supabase-errors";
-import { deleteImageByUrl, uploadImage } from "@/lib/images";
+import {
+  copyImageByUrl,
+  deleteImageByUrl,
+  uploadImage,
+} from "@/lib/images";
 import { cleanText, normalizeUrl } from "@/lib/validation";
 import type { FormState } from "@/lib/types";
 
@@ -213,6 +217,68 @@ export async function deleteItemAction(formData: FormData): Promise<void> {
   }
 
   await deleteImageByUrl(current?.image_url);
+  revalidateAll();
+}
+
+export async function duplicateItemAction(formData: FormData): Promise<void> {
+  await assertAdminAction();
+
+  const id = formData.get("id");
+  if (typeof id !== "string" || !id) return;
+
+  const supabase = getSupabaseAdmin();
+  const { data: source, error: fetchError } = await supabase
+    .from("link_items")
+    .select("text, url, image_url, position")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (fetchError) {
+    throw explainSupabaseError("Gagal memuat item", fetchError);
+  }
+  if (!source) {
+    throw new Error("Item tidak ditemukan.");
+  }
+
+  // Salinan disisipkan tepat setelah item aslinya, jadi geser semua item
+  // di bawahnya satu langkah.
+  const { data: below, error: belowError } = await supabase
+    .from("link_items")
+    .select("id, position")
+    .gt("position", source.position)
+    .order("position", { ascending: false });
+
+  if (belowError) {
+    throw explainSupabaseError("Gagal menyiapkan urutan", belowError);
+  }
+
+  for (const item of below ?? []) {
+    const { error: shiftError } = await supabase
+      .from("link_items")
+      .update({ position: item.position + 1 })
+      .eq("id", item.id);
+
+    if (shiftError) {
+      throw explainSupabaseError("Gagal menyiapkan urutan", shiftError);
+    }
+  }
+
+  // Gambar disalin agar kedua item punya file sendiri.
+  const copiedImageUrl = await copyImageByUrl(source.image_url, "items");
+
+  const { error } = await supabase.from("link_items").insert({
+    image_url: copiedImageUrl,
+    is_hidden: false,
+    position: source.position + 1,
+    text: source.text,
+    url: source.url,
+  });
+
+  if (error) {
+    await deleteImageByUrl(copiedImageUrl);
+    throw explainSupabaseError("Gagal menyalin item", error);
+  }
+
   revalidateAll();
 }
 

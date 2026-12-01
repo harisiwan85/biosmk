@@ -103,3 +103,56 @@ export async function deleteImageByUrl(
     // Penghapusan gambar lama tidak boleh menggagalkan operasi utama.
   }
 }
+
+/**
+ * Menyalin file gambar yang sudah ada ke path baru, sehingga item hasil copy
+ * punya file sendiri. Tanpa ini, menghapus salah satu item akan ikut
+ * menghapus gambar milik item lainnya.
+ */
+export async function copyImageByUrl(
+  imageUrl: string | null | undefined,
+  folder: "items" | "profile",
+): Promise<string | null> {
+  if (!imageUrl) return null;
+
+  try {
+    const url = new URL(imageUrl);
+    const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+    const index = url.pathname.indexOf(marker);
+    if (index === -1) return imageUrl;
+
+    const sourcePath = decodeURIComponent(
+      url.pathname.slice(index + marker.length),
+    );
+    if (!sourcePath) return imageUrl;
+
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .download(sourcePath);
+
+    if (error || !data) {
+      // Gagal menyalin: tetap pakai URL lama supaya item tidak kosong.
+      return imageUrl;
+    }
+
+    const extension = sourcePath.split(".").pop()?.toLowerCase() ?? "png";
+    const path = `${folder}/${crypto.randomUUID()}.${extension}`;
+    const bytes = new Uint8Array(await data.arrayBuffer());
+
+    const { error: uploadError } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(path, bytes, {
+        cacheControl: "31536000",
+        contentType: data.type || "application/octet-stream",
+        upsert: false,
+      });
+
+    if (uploadError) return imageUrl;
+
+    return supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path).data
+      .publicUrl;
+  } catch {
+    return imageUrl;
+  }
+}
