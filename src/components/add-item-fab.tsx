@@ -60,14 +60,14 @@ export function AddItemFab() {
         onClick={() => setOpen(true)}
         aria-label="Tambah item"
         title="Tambah item"
-        className="fixed bottom-5 left-5 z-40 flex size-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 hover:shadow-xl active:scale-95"
+        className="fixed bottom-5 right-5 z-40 flex size-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 hover:shadow-xl active:scale-95"
       >
         <IconPlus />
       </button>
 
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-start bg-slate-900/40 p-4 sm:items-center sm:justify-center"
+          className="fixed inset-0 z-50 flex items-end justify-end bg-slate-900/40 p-4 sm:items-center sm:justify-center"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
