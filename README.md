@@ -71,6 +71,37 @@ AUTH_SECRET=string-acak-panjang
 
 Setelah deploy, buka `https://nama-project.vercel.app/admin` untuk mulai mengisi konten.
 
+## 4. Mengganti password admin
+
+Password admin **tidak disimpan di database atau file** — nilainya dibaca dari environment variable `ADMIN_PASSWORD`.
+
+### Di Vercel
+
+1. Buka project di [vercel.com/dashboard](https://vercel.com/dashboard) → tab **Settings** → **Environment Variables**.
+2. Cari `ADMIN_PASSWORD`, klik **Edit**, ganti nilainya, lalu **Save**.
+3. Ganti juga `AUTH_SECRET` dengan string acak baru (lihat catatan di bawah).
+4. Buka tab **Deployments** → deployment terbaru → menu **⋯** → **Redeploy**.
+
+   Environment variable baru hanya terbaca setelah redeploy. Tanpa langkah ini password lama masih berlaku.
+
+### Di lokal
+
+Ubah `ADMIN_PASSWORD` di `.env.local`, lalu restart `npm run dev`.
+
+### Kenapa `AUTH_SECRET` juga perlu diganti
+
+Cookie sesi ditandatangani dengan `AUTH_SECRET`. Kalau Anda hanya mengganti `ADMIN_PASSWORD`, cookie lama (masa berlaku 7 hari) tetap dianggap sah karena tanda tangannya masih cocok. Mengganti `AUTH_SECRET` membuat semua sesi lama langsung tidak valid, sehingga siapa pun yang masih login harus masuk ulang.
+
+Jika `AUTH_SECRET` kosong, aplikasi memakai `ADMIN_PASSWORD` sebagai bahan tanda tangan — jadi mengganti password otomatis membatalkan sesi lama. Namun sebaiknya tetap isi `AUTH_SECRET` terpisah agar keduanya bisa dirotasi sendiri-sendiri.
+
+### Membuat nilai `AUTH_SECRET`
+
+Gunakan string acak panjang, misalnya dari terminal:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
 ## Struktur
 
 ```
