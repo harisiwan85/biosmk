@@ -1,9 +1,53 @@
 /* eslint-disable @next/next/no-img-element */
+import type { Metadata } from "next";
 import { getSiteSettings, getVisibleLinkItems } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import type { LinkItem } from "@/lib/types";
+import type { LinkItem, SiteSettings } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+function descriptionFromSettings(settings: SiteSettings): string {
+  const bio = settings.bio?.replace(/\s+/g, " ").trim();
+  if (bio) {
+    return bio.length > 160 ? `${bio.slice(0, 157)}…` : bio;
+  }
+  return `Kumpulan tautan dari ${settings.name}.`;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  // Metadata tetap tampil walau database bermasalah; pakai nilai default.
+  if (!isSupabaseConfigured()) return {};
+
+  let settings: SiteSettings;
+  try {
+    settings = await getSiteSettings();
+  } catch {
+    return {};
+  }
+
+  const title = settings.name;
+  const description = descriptionFromSettings(settings);
+
+  return {
+    // absolute agar tidak ditambah suffix "· Biolink" dari template layout.
+    title: { absolute: title },
+    description,
+    openGraph: {
+      description,
+      title,
+      type: "profile",
+      ...(settings.avatar_url
+        ? { images: [{ alt: title, url: settings.avatar_url }] }
+        : {}),
+    },
+    twitter: {
+      card: "summary",
+      description,
+      title,
+      ...(settings.avatar_url ? { images: [settings.avatar_url] } : {}),
+    },
+  };
+}
 
 function SetupNotice() {
   return (

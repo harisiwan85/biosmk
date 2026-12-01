@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+// Template ini dipakai halaman admin ("Admin · Biolink"). Halaman publik
+// menimpanya lewat generateMetadata() memakai title.absolute, sehingga judul
+// browser mengikuti nama profil yang diisi di admin.
 export const metadata: Metadata = {
   title: {
     default: "Biolink",
